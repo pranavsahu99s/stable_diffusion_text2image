@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stable Diffusion - T2I</title>
+    <!-- Use the local stylesheet -->
+    <link rel="stylesheet" href="/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+
+    <!-- (No changes to theme toggle HTML) -->
+    <div class="theme-switch-wrapper">
+        <label class="theme-switch" for="theme-toggle">
+            <input type="checkbox" id="theme-toggle" />
+            <span class="slider round"></span>
+        </label>
+        <span class="theme-label">Dark Mode</span>
+    </div>
+
+    <div class="container">
+        <header>
+            <h1>Stable Diffusion - Text to Image Generation</h1>
+            <p>Switch between Cloud API and Local GPU generation.</p>
+        </header>
+
+        <main>
+            <!-- New Mode Toggle -->
+            <div class="mode-toggle">
+                <label for="mode-switch-cloud" class="mode-label">
+                    <input type="radio" id="mode-switch-cloud" name="mode-switch" value="cloud" checked>
+                    <span>☁️ Cloud API</span>
+                </label>
+                <label for="mode-switch-local" class="mode-label">
+                    <input type="radio" id="mode-switch-local" name="mode-switch" value="local">
+                    <span>🖥️ Local GPU</span>
+                </label>
+            </div>
+
+            <form id="generation-form">
+                
+                <div class="label-wrapper">
+                    <label for="prompt">Prompt 🎨</label>
+                    <button type="button" id="random-prompt-btn" class="icon-btn" title="Generate random prompt">🎲</button>
+                </div>
+                <textarea id="prompt" name="prompt" rows="4" placeholder="A high-resolution photo of a cat wearing a tiny wizard hat"></textarea>
+                
+                <label for="negative_prompt">Negative Prompt 🚫<span class="tooltip" title="What to avoid in the image. e.g., 'blurry, ugly, text, watermark'">?</span></label>
+                <textarea id="negative_prompt" name="negative_prompt" rows="2" placeholder="e.g., blurry, bad quality, low resolution"></textarea>
+
+                <!-- This container will hold settings that change based on mode -->
+                <div id="settings-wrapper">
+
+                    <!-- Cloud API Settings -->
+                    <div class="mode-settings" id="cloud-settings">
+                        <div class="grid-container">
+                            <div>
+                                <label for="style-preset-select">Style Preset 🎭<span class="tooltip" title="A specific artistic style to apply to the image.">?</span></label>
+                                <select id="style-preset-select" name="style_preset">
+                                    <option value="none">(None)</option>
+                                    <option value="3d-model">3D Model</option>
+                                    <option value="analog-film">Analog Film</option>
+                                    <option value="anime">Anime</option>
+                                    <option value="cinematic">Cinematic</option>
+                                    <option value="comic-book">Comic Book</option>
+                                    <option value="digital-art">Digital Art</option>
+                                    <option value="enhance">Enhance</option>
+                                    <option value="fantasy-art" selected>Fantasy Art</option>
+                                    <option value="isometric">Isometric</option>
+                                    <option value="line-art">Line Art</option>
+                                    <option value="low-poly">Low Poly</option>
+                                    <option value="modeling-compound">Modeling Compound</option>
+                                    <option value="neon-punk">Neon Punk</option>
+                                    <option value="origami">Origami</option>
+                                    <option value="photographic">Photographic</option>
+                                    <option value="pixel-art">Pixel Art</option>
+                                    <option value="tile-texture">Tile Texture</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="aspect-ratio-select">Aspect Ratio 🖼️<span class="tooltip" title="The width-to-height ratio of the generated image.">?</span></label>
+                                <select id="aspect-ratio-select" name="aspect_ratio">
+                                    <option value="1:1" selected>1:1 (Square)</option>
+                                    <option value="16:9">16:9 (Widescreen)</option>
+                                    <option value="21:9">21:9 (Cinematic)</option>
+                                    <option value="2:3">2:3 (Portrait)</option>
+                                    <option value="3:2">3:2 (Landscape)</option>
+                                    <option value="4:5">4:5 (Portrait)</option>
+                                    <option value="5:4">5:4 (Landscape)</option>
+                                    <option value="9:16">9:16 (Tall)</option>
+                                    <option value="9:21">9:21 (Extra Tall)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="output-format-select">Output Format</label>
+                                <select id="output-format-select" name="output_format">
+                                    <option value="jpeg" selected>JPEG (Faster, Small File)</option>
+                                    <option value="png">PNG (Higher Quality)</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Local GPU Settings -->
+                    <div class="mode-settings" id="local-settings" style="display: none;">
+                        <div class="grid-container">
+                            <div>
+                                <label for="local-checkpoint-select">Checkpoint Model 🧠<span class="tooltip" title="The main .safetensors model file to use from your 'models/checkpoints' folder.">?</span></label>
+                                <select id="local-checkpoint-select" name="checkpoint">
+                                    <option value="" disabled selected>Loading models...</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="local-lora-select">LoRA Model 🎨<span class="tooltip" title="An optional LoRA file to use from your 'models/loras' folder.">?</span></label>
+                                <select id="local-lora-select" name="lora">
+                                    <option value="none" selected>(None)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label for="local-steps-input">Steps <span class="tooltip" title="Number of denoising steps. More is not always better. (Default: 30)">?</span></label>
+                                <input type="number" id="local-steps-input" name="steps" value="30" min="10" max="100">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Shared Settings -->
+                <div class="grid-container">
+                    <div>
+                        <label for="cfg-scale-slider">CFG Scale <span class="tooltip" title="How strongly the image should follow your prompt. Lower is more creative, higher is more strict. (Default: 4.0)">?</span></label>
+                        <div class="slider-container">
+                            <input type="range" id="cfg-scale-slider" name="cfg_scale_slider" min="1.0" max="10.0" step="0.1" value="4.0">
+                            <span id="cfg-scale-value">4.0</span>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="seed-input">Seed <span class="tooltip" title="A number to control randomness. The same seed and prompt will produce the same image. 0 means random.">?</span></label>
+                        <input type="number" id="seed-input" name="seed" value="0" min="0">
+                    </div>
+                </div>
+
+                <button type="submit" id="generate-btn">⚡ Generate</button>
+            </form>
+
+            <div id="results-container">
+                <p id="loading-text" style="display: none;">Generating, please wait... this can take a moment.</p>
+                <!-- Error Message Display -->
+                <p id="error-text" class="error-message" style="display: none;"></p>
+                <div id="image-wrapper"></div>
+                <p id="result-seed"></p>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        // --- DOM Elements ---
+        const themeToggle = document.getElementById('theme-toggle');
+        const body = document.body;
+        const themeLabel = document.querySelector('.theme-label');
+        
+        const modeCloud = document.getElementById('mode-switch-cloud');
+        const modeLocal = document.getElementById('mode-switch-local');
+        const cloudSettings = document.getElementById('cloud-settings');
+        const localSettings = document.getElementById('local-settings');
+        
+        const form = document.getElementById('generation-form');
+        const generateBtn = document.getElementById('generate-btn');
+        const loadingText = document.getElementById('loading-text');
+        const errorText = document.getElementById('error-text');
+        const imageWrapper = document.getElementById('image-wrapper');
+        const resultSeed = document.getElementById('result-seed');
+
+        const promptInput = document.getElementById('prompt');
+        const negPromptInput = document.getElementById('negative_prompt');
+        const cfgSlider = document.getElementById('cfg-scale-slider');
+        const cfgValueText = document.getElementById('cfg-scale-value');
+        const seedInput = document.getElementById('seed-input');
+        const randomPromptBtn = document.getElementById('random-prompt-btn');
+        
+        const checkpointSelect = document.getElementById('local-checkpoint-select');
+        const loraSelect = document.getElementById('local-lora-select');
+        const stepsInput = document.getElementById('local-steps-input');
+        
+        let currentMode = 'cloud'; // Default mode
+        
+        // --- Helper Functions ---
+        function showError(message) {
+            errorText.textContent = `Error: ${message}`;
+            errorText.style.display = 'block';
+        }
+        
+        function clearError() {
+            errorText.textContent = '';
+            errorText.style.display = 'none';
+        }
+
+        // --- Theme Toggle Logic ---
+        function applyTheme(theme) {
+            if (theme === 'dark') {
+                body.classList.add('dark-theme');
+                themeToggle.checked = true;
+                themeLabel.textContent = 'Dark Mode';
+            } else {
+                body.classList.remove('dark-theme');
+                themeToggle.checked = false;
+                themeLabel.textContent = 'Light Mode';
+            }
+        }
+        const savedTheme = localStorage.getItem('theme');
+        applyTheme(savedTheme || 'light');
+
+        themeToggle.addEventListener('change', () => {
+            const theme = themeToggle.checked ? 'dark' : 'light';
+            localStorage.setItem('theme', theme);
+            applyTheme(theme);
+        });
+
+        // --- Mode Toggle Logic ---
+        function setMode(mode) {
+            currentMode = mode;
+            if (mode === 'cloud') {
+                cloudSettings.style.display = 'block';
+                localSettings.style.display = 'none';
+                generateBtn.innerHTML = '☁️ Generate (Cloud)';
+            } else {
+                cloudSettings.style.display = 'none';
+                localSettings.style.display = 'block';
+                generateBtn.innerHTML = '🖥️ Generate (Local)';
+                fetchLocalModels(); // Refresh models when switching to local
+            }
+        }
+        modeCloud.addEventListener('change', () => setMode('cloud'));
+        modeLocal.addEventListener('change', () => setMode('local'));
+
+        // --- Fetch Local Models ---
+        async function fetchLocalModels() {
+            console.log("Fetching local models...");
+            try {
+                const response = await fetch('/api/get-local-models');
+                if (!response.ok) {
+                    throw new Error(`Server error: ${response.statusText}`);
+                }
+                const data = await response.json();
+                
+                // --- THIS IS THE FIX ---
+                // Populate Checkpoints
+                checkpointSelect.innerHTML = ''; // Clear old options
+                if (!data.checkpoints || data.checkpoints.length === 0) {
+                    checkpointSelect.innerHTML = '<option value="" disabled selected>No models found in /models/checkpoints</option>';
+                    showError('No local checkpoint models found. Add models to /models/checkpoints and refresh.');
+                } else {
+                    data.checkpoints.forEach((model, index) => {
+                        const option = document.createElement('option');
+                        option.value = model;
+                        option.textContent = model;
+                        if (index === 0) {
+                            option.selected = true; // Automatically select the first model
+                        }
+                        checkpointSelect.appendChild(option);
+                    });
+                }
+                
+                // Populate LoRAs
+                loraSelect.innerHTML = '<option value="none">(None)</option>'; // Always start with a "None" option
+                if (data.loras && data.loras.length > 0) {
+                    data.loras.forEach(model => {
+                        const option = document.createElement('option');
+                        option.value = model;
+                        option.textContent = model;
+                        loraSelect.appendChild(option);
+                    });
+                }
+                // --- END OF FIX ---
+
+            } catch (error) {
+                console.error("Error fetching local models:", error);
+                showError(`Failed to fetch local models. Is the Python server running? Error: ${error.message}`);
+                checkpointSelect.innerHTML = '<option value="" disabled selected>Error loading models</option>';
+                loraSelect.innerHTML = '<option value="none">(None)</Coption>';
+            }
+        }
+
+        // --- Random Prompt Logic ---
+        const predefinedPrompts = [
+            "A photorealistic portrait of an astronaut from the 1960s, vintage film grain.",
+            "A minimalist logo for a coffee shop named 'The Daily Grind', black and white.",
+            "A beautiful mountain landscape at sunset, painted in the style of Bob Ross.",
+            "A 3D model of a futuristic neon-lit cyberpunk city alley.",
+            "An anime-style character, a magical girl with star-themed powers, full body.",
+            "A synthwave-inspired image of a DeLorean driving into a retro sunset.",
+            "A fantasy-art illustration of a glowing mushroom forest with fairies.",
+            "A comic-book style explosion with 'KABOOM!' written in the center.",
+            "An isometric 3D render of a tiny, cozy bedroom.",
+            "A pixel art sprite sheet for a video game hero character."
+        ];
+        
+        randomPromptBtn.addEventListener('click', () => {
+            const randomIndex = Math.floor(Math.random() * predefinedPrompts.length);
+            promptInput.value = predefinedPrompts[randomIndex];
+            // Animate prompt text area
+            promptInput.style.transition = 'background-color 0.3s';
+            promptInput.style.backgroundColor = 'var(--primary-color-faded, #e0eaff)';
+            setTimeout(() => {
+                promptInput.style.backgroundColor = 'var(--input-bg-color)';
+            }, 300);
+        });
+
+        // --- Form Logic ---
+        cfgSlider.addEventListener('input', () => {
+            cfgValueText.textContent = cfgSlider.value;
+        });
+
+        async function submitForm(e) {
+            e.preventDefault();
+            generateBtn.disabled = true;
+            generateBtn.textContent = 'Generating...';
+            loadingText.style.display = 'block';
+            imageWrapper.innerHTML = '';
+            resultSeed.textContent = '';
+            clearError();
+
+            // --- THIS IS THE FIX (Ensuring all fields are sent) ---
+            const payload = {
+                mode: currentMode,
+                prompt: promptInput.value,
+                negative_prompt: negPromptInput.value,
+                
+                // Shared options
+                cfg_scale: parseFloat(cfgSlider.value),
+                seed: parseInt(seedInput.value, 10) || 0,
+                
+                // Cloud-specific
+                aspect_ratio: document.getElementById('aspect-ratio-select').value,
+                style_preset: document.getElementById('style-preset-select').value,
+                output_format: document.getElementById('output-format-select').value,
+
+                // Local-specific
+                checkpoint: document.getElementById('local-checkpoint-select').value,
+                lora: document.getElementById('local-lora-select').value,
+                steps: parseInt(stepsInput.value, 10)
+            };
+            // --- END OF FIX ---
+
+            console.log("Sending payload:", payload);
+
+            try {
+                // All requests go to our single backend endpoint
+                const response = await fetch('/api/generate', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+
+                const data = await response.json();
+                if (!response.ok) {
+                    throw new Error(data.detail || 'An unknown error occurred.');
+                }
+
+                const newImg = document.createElement('img');
+                // The backend sends a base64 string, so we must format it
+                newImg.src = `data:image/png;base64,${data.image_b64}`;
+                newImg.alt = payload.prompt;
+                imageWrapper.appendChild(newImg);
+                resultSeed.textContent = `Generated with Seed: ${data.seed}`;
+
+            } catch (error) {
+                console.error("Generation error:", error);
+                showError(error.message);
+            } finally {
+                generateBtn.disabled = false;
+                // Restore button text based on mode
+                setMode(currentMode); 
+                loadingText.style.display = 'none';
+            }
+        }
+        
+        form.addEventListener('submit', submitForm);
+
+        // --- Initial Load ---
+        function initializeApp() {
+            setMode('cloud'); // Start in cloud mode by default
+            applyTheme(savedTheme || 'light');
+            fetchLocalModels(); // Fetch models on load, even if starting in cloud mode
+        }
+
+        initializeApp();
+    </script>
+</body>
+</html>
+
